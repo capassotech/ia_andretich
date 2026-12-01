@@ -1,5 +1,9 @@
 # Agente Andretich — gestor multi-proyecto
 
+## Instrucciones generales
+
+- **Nunca hacer commits ni push** a ningún repositorio del cliente, salvo que el usuario lo pida explícitamente.
+
 Este proyecto es un agente de Claude Code cuyo rol es dar soporte transversal sobre el
 ecosistema del cliente Andretich: gestión de tickets en Jira, consultas a la base de datos
 SQL Server, y lectura/edición de los repos de código del cliente. El objetivo es tener
