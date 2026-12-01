@@ -81,6 +81,10 @@ herramientas nativas (Read, Edit, Glob, Grep) más `permissions.additionalDirect
 
 ## Cómo trabajar
 
+- **Siempre leer [docs/dominio-negocio.md](docs/dominio-negocio.md) primero** cuando
+  no se tiene contexto del flujo que se está trabajando: tiene el mapa de sistemas,
+  cuentas de ML, flujos principales de negocio, tablas de BD clave y comportamiento de
+  Paljet ERP.
 - Antes de tocar código de flok o bambuk, revisar primero si el ticket de Jira tiene
   contexto adicional (comentarios, adjuntos, tickets vinculados).
 - Para bugs que cruzan proyectos (ej: un dato mal guardado que viene de bambuk-api y se
@@ -90,6 +94,12 @@ herramientas nativas (Read, Edit, Glob, Grep) más `permissions.additionalDirect
   - `jira-tickets`: cómo buscar, leer, actualizar y comentar tickets.
   - `multi-project-triage`: cómo diagnosticar un problema que puede originarse en
     cualquiera de los proyectos del cliente.
+  - `facturacion-ml`: debugging y desarrollo del módulo de facturación de MercadoLibre.
+- Antes de trabajar en el módulo de **facturación ML** (cualquier cosa relacionada con
+  generar facturas desde ventas de MercadoLibre), leer
+  [docs/facturacion-ml.md](docs/facturacion-ml.md): flujo completo, mapa de archivos,
+  lógica de precios (incluyendo kits), campos fijos de Paljet, errores conocidos y
+  técnica de dry run.
 - Antes de desarrollar una funcionalidad nueva en bambuk o bambuk-api, leer
   [docs/bambuk-arquitectura.md](docs/bambuk-arquitectura.md): arquitectura (Clean
   Architecture) de cada repo, patrones usados (CQRS/MediatR en el backend, Context API
