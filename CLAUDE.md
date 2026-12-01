@@ -105,11 +105,12 @@ herramientas nativas (Read, Edit, Glob, Grep) más `permissions.additionalDirect
   Architecture) de cada repo, patrones usados (CQRS/MediatR en el backend, Context API
   en el front), convenciones de nomenclatura, cómo agregar una feature/endpoint paso a
   paso, y gotchas conocidos (FluentValidation no conectado, sin tests, etc.).
-- Antes de desarrollar en flok-back o api-servicios (subcarpetas del monorepo
-  `CatalogoYApi`) — o en flok-front, que es un repo aparte —, leer
-  [docs/catalogoyapi-arquitectura.md](docs/catalogoyapi-arquitectura.md): mapeo de
-  carpetas del monorepo a cada proyecto, arquitectura real (mucho más legacy que
-  bambuk/bambuk-api: N-Layer sin DI, sin ORM, SQL embebido a mano, con solo el módulo
-  `Auth` de api-servicios siguiendo un patrón moderno a imitar), y gotchas de seguridad
-  (secretos committeados en texto plano).
+- Antes de desarrollar en **flok-front o flok-back**, leer
+  [docs/flok-arquitectura.md](docs/flok-arquitectura.md): arquitectura del front
+  (multi-widget React sobre vistas Razor, sin SPA), del back (N-Layer ASP.NET MVC 5 sin
+  DI ni ORM), cómo se conectan entre sí y con api-servicios, y gotchas de seguridad.
+- Antes de desarrollar en **api-servicios** (`ServiciosAndretichAPI/`), leer
+  [docs/api-servicios-arquitectura.md](docs/api-servicios-arquitectura.md): façade .NET 6
+  sobre lógica legacy, el módulo `Auth/` como único patrón moderno a imitar, y gotchas
+  (secretos en texto plano, bug de middleware de errores, dll de Windows hardcodeado).
 - No commitear nunca `.mcp.json` (tiene credenciales) — solo `.mcp.json.example`.
