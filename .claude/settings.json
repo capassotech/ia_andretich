@@ -13,8 +13,7 @@
       "../bambuk",
       "../bambuk-api",
       "../flok-front",
-      "../flok-back",
-      "../api-servicios"
+      "../Andretich/CatalogoYApi"
     ]
   }
 }
