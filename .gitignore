@@ -2,3 +2,5 @@
 .claude/repos.config
 node_modules/
 .DS_Store
+logs/*.md
+logs/*.log

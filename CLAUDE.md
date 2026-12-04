@@ -107,7 +107,6 @@ usuario no está en el repo:
   `--port`), no como `host,puerto` estilo connection string ADO.NET.
 - **sqlserver-carrito** — mismo tipo de MCP, misma instancia de SQL Server, pero apunta a
   la database `DB_CARRITO`. Usar este cuando la consulta sea sobre datos de carrito.
-
 El acceso a los repos del cliente ya no pasa por un MCP de filesystem — se hace con las
 herramientas nativas (Read, Edit, Glob, Grep) más `permissions.additionalDirectories` en
 `.claude/settings.json` / `settings.local.json` (ver sección de arriba).
@@ -128,6 +127,11 @@ herramientas nativas (Read, Edit, Glob, Grep) más `permissions.additionalDirect
   - `multi-project-triage`: cómo diagnosticar un problema que puede originarse en
     cualquiera de los proyectos del cliente.
   - `facturacion-ml`: debugging y desarrollo del módulo de facturación de MercadoLibre.
+  - `analizar-venta`: dado un VentaMeliId, reconstruir el ciclo completo de una venta
+    (Bambuk → remito → factura → ProcesosEnCurso).
+  - `proceso-colgado`: diagnosticar y desbloquear registros en `ProcesosEnCurso` que
+    impiden reintentar operaciones.
+  - `debrief`: captura estructurada de conocimiento al cerrar una sesión significativa.
 - Antes de trabajar en el módulo de **facturación ML** (cualquier cosa relacionada con
   generar facturas desde ventas de MercadoLibre), leer
   [docs/facturacion-ml.md](docs/facturacion-ml.md): flujo completo, mapa de archivos,
@@ -152,22 +156,49 @@ herramientas nativas (Read, Edit, Glob, Grep) más `permissions.additionalDirect
 
 Este agente aprende activamente. **Cada vez que se descubre algo que no estaba en el
 contexto previo, guardarlo en memoria de inmediato, sin pedir aprobación al usuario.**
-Esto aplica a:
 
-- Reglas de negocio descubiertas (cómo funciona un flujo, qué significa un campo, etc.)
-- Comportamientos de la DB (relaciones entre tablas, valores especiales, invariantes)
-- Gotchas de código (por qué algo está escrito de cierta manera, restricciones no obvias)
-- Cómo interactúan dos proyectos entre sí en un caso concreto
-- Decisiones del equipo sobre arquitectura o convenciones que no están documentadas
-- Bugs encontrados, su causa raíz y cómo se solucionaron
-- Patrones o enfoques que el usuario confirma como correctos
+### Qué guardar (triggers de captura obligatoria)
+
+Guardar en memoria apenas se identifica cualquiera de los siguientes:
+
+**Tipo `project`** — conocimiento del cliente:
+- Una regla de negocio descubierta (cómo funciona un flujo, qué significa un campo)
+- Un comportamiento de BD (relación entre tablas, valor especial, invariante)
+- Un gotcha de código (por qué algo está escrito así, restricción no obvia, archivo clave)
+- Cómo interactúan dos sistemas en un caso concreto (ej: "bambuk-api llama a ServiciosAndretichAPI con X para hacer Y")
+- La causa raíz de un bug y su solución (patrón reutilizable para la próxima vez)
+- Una decisión de arquitectura o convención del equipo no documentada
+
+**Tipo `feedback`** — preferencias del usuario sobre cómo trabajar:
+- Correcciones explícitas: "no hagas X", "siempre mirá primero Y"
+- Confirmaciones de enfoques no obvios: el usuario acepta sin cuestionar una elección inusual, o dice "perfecto", "sí, eso", "exacto" después de un diagnóstico o propuesta específica
+- Preferencias sobre formato, nivel de detalle, o secuencia de pasos
 
 **No preguntar "¿querés que lo guarde?"** — simplemente guardarlo. El guardado es parte
-del trabajo, no una acción extra. Usar el tipo `project` para conocimiento del cliente
-Andretich, `feedback` para preferencias del usuario sobre cómo trabajar.
+del trabajo, no una acción extra.
 
-Si el conocimiento nuevo contradice algo ya guardado en memoria, actualizar la memoria
-existente en vez de crear una duplicada.
+### Checklist al cerrar una tarea significativa
+
+Antes de dar por terminada una sesión de debugging, triage, o implementación importante,
+pasar mentalmente por este checklist — y guardar lo que aplique sin esperar que el usuario
+lo pida:
+
+1. ¿Encontré una regla de negocio que no estaba en los docs?
+2. ¿La causa raíz del bug reveló un patrón nuevo (que podría repetirse)?
+3. ¿El usuario confirmó un enfoque que no era obvio?
+4. ¿Hay una consulta SQL, un archivo, o un campo que vale la pena recordar para la próxima?
+5. ¿Corregí algo que ya tenía mal en memoria?
+
+Para capturas complejas o al cierre de sesiones largas, usar el skill `debrief` que
+guía el proceso paso a paso.
+
+### Calidad de las memorias
+
+- Usar el formato: hecho/regla → **Por qué:** → **Cómo aplicar:** (para `project`)
+  y: regla → **Why:** → **How to apply:** (para `feedback`)
+- Si el conocimiento nuevo contradice algo ya guardado, actualizar la memoria existente,
+  no crear una duplicada.
+- No guardar lo que ya está en los docs o es derivable del código — solo lo no obvio.
 
 ## Propuesta proactiva de skills
 

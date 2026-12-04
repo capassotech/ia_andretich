@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd plist — Security Audit Andretich
+
+  INSTALACIÓN:
+    cp scripts/com.andretich.security-audit.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.andretich.security-audit.plist
+
+  VERIFICAR:
+    launchctl list | grep andretich
+
+  DESINSTALAR:
+    launchctl unload ~/Library/LaunchAgents/com.andretich.security-audit.plist
+    rm ~/Library/LaunchAgents/com.andretich.security-audit.plist
+
+  CORRER MANUALMENTE (para probar):
+    launchctl start com.andretich.security-audit
+-->
+<plist version="1.0">
+<dict>
+
+    <!-- Identificador único del job -->
+    <key>Label</key>
+    <string>com.andretich.security-audit</string>
+
+    <!-- Comando a ejecutar -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/federicoherrera/Developer/Capasso-Tech/ia_andretich/scripts/run-security-audit.sh</string>
+    </array>
+
+    <!-- Horario: todos los días a las 02:00 AM -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>2</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- Working directory -->
+    <key>WorkingDirectory</key>
+    <string>/Users/federicoherrera/Developer/Capasso-Tech/ia_andretich</string>
+
+    <!-- Si la máquina estaba apagada a las 2am, correrlo cuando se encienda -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- stdout y stderr del proceso de launchd (no del script — ese ya tiene su propio log) -->
+    <key>StandardOutPath</key>
+    <string>/Users/federicoherrera/Developer/Capasso-Tech/ia_andretich/logs/launchd-stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/federicoherrera/Developer/Capasso-Tech/ia_andretich/logs/launchd-stderr.log</string>
+
+    <!-- Variables de entorno extra si se necesitan -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin</string>
+        <key>HOME</key>
+        <string>/Users/federicoherrera</string>
+    </dict>
+
+</dict>
+</plist>
