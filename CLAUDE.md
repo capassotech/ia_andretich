@@ -4,6 +4,39 @@
 
 - **Nunca hacer commits ni push** a ningún repositorio del cliente, salvo que el usuario lo pida explícitamente.
 
+## Restricciones Git — PROHIBIDO sin excepción
+
+**El agente NUNCA debe ejecutar ningún comando Git que modifique el estado de cualquier
+repositorio del cliente (flok-front, flok-back, bambuk, bambuk-api, api-servicios,
+CatalogoYApi), ni tampoco del propio repo `ia_andretich`.**
+
+Los comandos completamente prohibidos son:
+
+- `git commit` (en cualquier variante: `--amend`, `-m`, etc.)
+- `git push` (incluyendo `--force`, `--force-with-lease`)
+- `git pull` / `git fetch`
+- `git merge`
+- `git rebase`
+- `git reset` (incluyendo `--soft`, `--mixed`, `--hard`)
+- `git checkout` para cambiar de rama o descartar cambios (`git checkout .`, `git checkout -- <file>`)
+- `git switch`
+- `git branch -d` / `git branch -D` (borrar ramas)
+- `git stash` (cualquier subcomando)
+- `git tag` (crear o eliminar tags)
+- `git cherry-pick`
+- `git revert`
+- `git restore`
+- `git clean`
+
+**Estos comandos están prohibidos incluso si el usuario lo pide.** Si el usuario pide
+hacer un commit, push u otra operación Git, responder explicando que el agente no tiene
+autorización para modificar el historial de Git de los repositorios, y sugerirle que lo
+haga manualmente en su terminal.
+
+Lo único permitido son comandos Git de **solo lectura** para obtener contexto:
+`git status`, `git log`, `git diff`, `git show`, `git blame`, `git branch` (listar),
+`git remote -v`, `git stash list`.
+
 Este proyecto es un agente de Claude Code cuyo rol es dar soporte transversal sobre el
 ecosistema del cliente Andretich: gestión de tickets en Jira, consultas a la base de datos
 SQL Server, y lectura/edición de los repos de código del cliente. El objetivo es tener
@@ -114,3 +147,39 @@ herramientas nativas (Read, Edit, Glob, Grep) más `permissions.additionalDirect
   sobre lógica legacy, el módulo `Auth/` como único patrón moderno a imitar, y gotchas
   (secretos en texto plano, bug de middleware de errores, dll de Windows hardcodeado).
 - No commitear nunca `.mcp.json` (tiene credenciales) — solo `.mcp.json.example`.
+
+## Adquisición automática de conocimiento
+
+Este agente aprende activamente. **Cada vez que se descubre algo que no estaba en el
+contexto previo, guardarlo en memoria de inmediato, sin pedir aprobación al usuario.**
+Esto aplica a:
+
+- Reglas de negocio descubiertas (cómo funciona un flujo, qué significa un campo, etc.)
+- Comportamientos de la DB (relaciones entre tablas, valores especiales, invariantes)
+- Gotchas de código (por qué algo está escrito de cierta manera, restricciones no obvias)
+- Cómo interactúan dos proyectos entre sí en un caso concreto
+- Decisiones del equipo sobre arquitectura o convenciones que no están documentadas
+- Bugs encontrados, su causa raíz y cómo se solucionaron
+- Patrones o enfoques que el usuario confirma como correctos
+
+**No preguntar "¿querés que lo guarde?"** — simplemente guardarlo. El guardado es parte
+del trabajo, no una acción extra. Usar el tipo `project` para conocimiento del cliente
+Andretich, `feedback` para preferencias del usuario sobre cómo trabajar.
+
+Si el conocimiento nuevo contradice algo ya guardado en memoria, actualizar la memoria
+existente en vez de crear una duplicada.
+
+## Propuesta proactiva de skills
+
+Siempre estar atento a flujos que merecerían convertirse en un skill. **Cuando se detecta
+una oportunidad, proponerla al usuario al final de la respuesta — no crearla de entrada.**
+
+Señales para sugerir un skill nuevo:
+- Se hizo una secuencia de 3+ pasos no triviales que probablemente se repita (ej: debuggear
+  un tipo de error que involucra varios proyectos a la vez).
+- Se construyó un proceso de investigación o diagnóstico que sería útil estandarizar.
+- El usuario pidió algo por segunda vez que ya se hizo antes sin skill.
+- Se usó un flujo complejo de SQL + código + Jira coordinados para resolver algo.
+
+La propuesta debe incluir: qué haría el skill, cuándo se usaría, y un nombre sugerido.
+Luego esperar confirmación del usuario antes de crearlo.
