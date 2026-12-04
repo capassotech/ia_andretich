@@ -68,11 +68,12 @@ Esto loguea el payload completo y corta sin llamar a Paljet ni tocar la BD.
 
 **Items normales:** `prVta = item.UnitPrice` (precio ML, con IVA para Factura B)
 
-**Kits:** precio ML distribuido proporcionalmente según peso de cada componente en Paljet:
+**Kits:** el precio ML del kit se distribuye proporcionalmente entre componentes según su peso en Paljet:
 ```
-totalPaljet = Σ(comp.PrecioUnitario × comp.Cant)
+totalPaljet = Σ(comp.PrecioUnitario × (comp.Cant > 0 ? comp.Cant : 1))
 prVtaComp   = mlUnitPrice × comp.PrecioUnitario / totalPaljet
 ```
+Si todos los componentes tienen `PrecioUnitario == 0` → `totalPaljet == 0` → `prVtaComp = 0` → Paljet rechaza.
 
 **Impuestos:** calculados desde `montoTotalML` (BD), **no** desde la suma del detalle:
 ```
@@ -82,10 +83,23 @@ montoImp      = montoTotalML - baseImponible
 
 **Cupón:** se distribuye proporcionalmente entre líneas del detalle según el peso de cada una.
 
+**Costo de envío:** se obtiene de ML pero actualmente **no se incluye** en el request a Paljet — TODO pendiente.
+
+**CUIT:** si billing info tiene DNI → `"20{dni}2"` (sin validar dígito verificador). Sin DNI → `"20111111112"`.  
+`DerivarCuitDesdeDni` con módulo 11 ya existe en el código pero no se llama.
+
+## Qué cosas son fáciles de cambiar
+
+- **Activar Factura A**: cambiar `var esFacturaA = false` a lógica real (ej: billing tiene CUIT válido)
+- **Incluir costo de envío**: `costoBaseEnvio` ya llega a `ConstruirRequestPaljet` como parámetro — solo falta sumarlo al `monto`
+- **CUIT con dígito verificador correcto**: reemplazar `"20{dni}2"` por `DerivarCuitDesdeDni(dni)`
+- **Nueva cuenta ML**: agregar `case` en `ObtenerTalonarioYPuntoVenta` con el nuevo `idCuenta` y sus `TalId`/`PtoVta`/`CtaId`
+
 ## Errores conocidos de Paljet y su causa
 
 | Error Paljet | Causa | Fix |
 |---|---|---|
-| `"tiene precio 0 y la propiedad [9] no lo permite"` | `prVta = 0` en alguna línea de detalle | Ver si es un kit y si `comp.PrecioUnitario` está bien |
+| `"tiene precio 0 y la propiedad [9] no lo permite"` | `prVtaComp = 0` en componente de kit | Verificar que los componentes tienen `PrecioUnitario > 0` en Paljet vía `GetComponentesKitAsync` |
 | Status 400 genérico | Payload mal formado | Activar dry run, revisar JSON en logs |
-| Timeout | Paljet tardó más de 60s | Reintentable, verificar si la factura se creó igual en Paljet antes de reintentar |
+| Timeout | Paljet tardó más de 60s | Reintentable — verificar si la factura se creó en Paljet (tabla `Facturas`) ANTES de reintentar |
+| Factura en Paljet pero no en BD | Error en `GuardarFacturaAsync` post-Paljet | Log `"Error al guardar factura en BD"` — `NroCpr` disponible en `facturas-ml-log.txt` |

@@ -124,13 +124,15 @@ var prVta = esFacturaA
 
 #### Precio para componentes de kit
 ```csharp
-var prVtaComp = esFacturaA
-    ? Math.Round(comp.PrecioUnitario / 1.21m, 2)
-    : comp.PrecioUnitario;
-```
-`comp.PrecioUnitario` viene de `GetComponentesKitAsync` (Paljet ya lo devuelve en el DTO).
+var totalPaljet = componentes.Sum(c => c.PrecioUnitario * (c.Cant > 0 ? c.Cant : 1));
 
-**Historia del bug de kits (commit 29aeec6, 19/11/2026):** el commit intentó desacoplar el precio del detalle del monto total — puso `prVtaComp = 0m` y cambió el cálculo de `baseImponible`/`monto` para usar `montoTotalML` en vez de sumar el detalle. El problema es que Paljet valida que cada línea de detalle tenga `prVta > 0` (error: `"propiedad [9] no lo permite"`). Fix: usar `comp.PrecioUnitario`.
+var prVtaComp = totalPaljet > 0
+    ? Math.Round(mlUnitPrice * comp.PrecioUnitario / totalPaljet, 2)
+    : 0m;
+```
+El precio de cada componente es una porción proporcional del precio ML del kit, ponderada por el `PrecioUnitario` de Paljet. Si `totalPaljet == 0` (todos los componentes tienen precio cero en Paljet), `prVtaComp` queda en 0 → Paljet rechaza con `"propiedad [9] no lo permite"`.
+
+**Historia del bug de kits:** en algún punto existió una versión donde `prVtaComp = 0m` hardcodeado. El fix fue la distribución proporcional actual.
 
 #### Cantidad para componentes de kit
 ```csharp
@@ -166,7 +168,7 @@ var monto = Math.Round(impuestos.Sum(i => i.BaseImponible + i.MontoImp), 2);
 // = Math.Round(montoTotalML, 2)
 ```
 
-**El costo de envío** se suma en `Valores[0].Monto` pero **no** entra en la base imponible de los impuestos.
+**El costo de envío** (`costoBaseEnvio`) se obtiene de ML pero actualmente **no se incluye** en el request a Paljet — ni en el `Monto` ni en los impuestos. El parámetro se recibe en `ConstruirRequestPaljet` pero no se usa. Es un TODO pendiente.
 
 > **Inconsistencia conocida:** el detalle (líneas con precios reales) puede no sumar exactamente `montoTotalML` — especialmente en kits donde el precio del componente viene de Paljet, no de ML. Paljet acepta esto siempre que cada línea tenga precio > 0.
 
@@ -186,7 +188,7 @@ var monto = Math.Round(impuestos.Sum(i => i.BaseImponible + i.MontoImp), 2);
 |---|---|---|
 | `CliId` | `1` | Cliente genérico ML en Paljet |
 | `CondVtaId` | `40` | Condición de venta ML |
-| `Cuit` | `"20111111112"` | CUIT genérico — la lógica de CUIT real está comentada |
+| `Cuit` | `"20{dni}2"` si billing tiene DNI, sino `"20111111112"` | Construido desde el DNI del billing info de ML; genérico como fallback |
 | `IdentificationType` | `"CUIT"` | Siempre CUIT |
 | `RazonSocial` | `"CONSUMIDOR FINAL VTA ON LINE"` | Factura B siempre |
 | `CprClasifId` | `0` | — |
@@ -296,4 +298,4 @@ Marcados con `// TODO` en `PaljetFacturaRequestDto.cs`:
 
 - **Factura A está implementada pero desactivada.** `esFacturaA = false` hardcodeado. Toda la lógica de Factura A (precio sin IVA, `TalId` diferente, `RazonSocial` real) existe y es funcional, solo falta activarla cuando el caso lo requiera.
 
-- **CUIT genérico `20111111112`.** El billing info de ML se obtiene igual (para el domicilio) pero el CUIT se ignora. La función `DerivarCuitDesdeDni` existe y está completa si en el futuro se quiere reactivar.
+- **CUIT semi-automático.** Si el billing info de ML tiene DNI, se construye `"20{dni}2"` como CUIT tentativo. Si no hay DNI, se usa `"20111111112"` como fallback. La función `DerivarCuitDesdeDni` existe y hace el cálculo correcto con módulo 11, pero NO se usa — el código usa la concatenación directa `"20{dni}2"` que no valida dígito verificador.
